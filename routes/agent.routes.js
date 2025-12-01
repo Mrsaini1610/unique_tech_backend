@@ -1,0 +1,11 @@
+const express = require('express');
+const router = express.Router();
+const agentCtrl = require('../controllers/agent.controller');
+const auth = require('../middlewares/auth.middleware');
+
+router.post('/registration', auth(['superadmin', 'supportadmin']), agentCtrl.registrationAgent);
+router.put('/update-profile', auth(['agent']), agentCtrl.updateAgentProfile);
+router.post('/change-password', auth(['agent']), agentCtrl.changePassword);
+router.get("/profile", auth(['agent']), agentCtrl.getAgentProfile);
+
+module.exports = router;
