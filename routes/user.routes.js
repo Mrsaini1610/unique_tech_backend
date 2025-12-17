@@ -1,7 +1,7 @@
 // routes/user.routes.js
 const express = require('express');
 const router = express.Router();
-const userCtrl = require('../controllers/user.controller');
+const userCtrl = require('../controllers/customer.controller');
 const auth = require('../middlewares/auth.middleware'); // expects auth() returns middleware
 
 router.put('/profile', auth(), userCtrl.updateProfile);

@@ -1,16 +1,16 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/sequelize');
-const User = require('./user.model');
+const Customer = require('./customer.model');
 const ServiceRequest = require('./service_request.model');
 
 const PaymentCustomer = sequelize.define('payment_customer', {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
 
 
-  userId: {
+  customerId: {
     type: DataTypes.INTEGER,
     allowNull: false,
-    references: { model: User, key: 'id' },
+    references: { model: Customer, key: 'id' },
     onDelete: 'CASCADE',
     onUpdate: 'CASCADE'
   },
@@ -38,7 +38,7 @@ const PaymentCustomer = sequelize.define('payment_customer', {
 });
 
 
-PaymentCustomer.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+PaymentCustomer.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });
 PaymentCustomer.belongsTo(ServiceRequest, { foreignKey: 'requestId', as: 'request' });
 
 module.exports = PaymentCustomer;

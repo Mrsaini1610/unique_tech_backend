@@ -2,7 +2,7 @@ const { hashPassword, comparePassword } = require('../utils/password.util');
 const { generateToken } = require('../utils/token.util');
 const Admin = require('../models/admin.model');
 const Agent = require('../models/agent.model');
-const User = require('../models/user.model');
+const Customer = require('../models/customer.model');
 const LoginActivity = require('../models/login_activity.model');
 const otpService = require("../utils/otp.util");
 // exports.registration = async (req, res) => {
@@ -45,7 +45,7 @@ exports.registration = async (req, res) => {
     const { name, email, gender, phone, address, city, pincode } = req.body;
 
 
-  let user = await User.findOne({
+  let customer = await Customer.findOne({
       where: {
         [Op.and]: [
           { isVerified: false },
@@ -66,8 +66,8 @@ exports.registration = async (req, res) => {
     const otpExpires = resOtp.otpExpires;
 
    
-    if (user) {
-      await user.update({
+    if (customer) {
+      await customer.update({
         name,
         email,
         gender,
@@ -85,13 +85,13 @@ exports.registration = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: resOtp.message,
-        role: "user",
+        role: "customer",
         otp: otp
       });
     }
 
   
-    user = await User.create({
+    customer = await Customer.create({
       name,
       email,
       gender,
@@ -109,7 +109,7 @@ exports.registration = async (req, res) => {
     return res.status(200).json({
       status: true,
       message: resOtp.message,
-      role: "user",
+      role: "customer",
       otp: otp
     });
 
@@ -136,8 +136,8 @@ exports.login = async (req, res) => {
     }
 
     if (!account) {
-      account = await User.findOne({ where: { phone, is_deleted: false,isVerified:true } });
-      if (account) role = "user";
+      account = await Customer.findOne({ where: { phone, is_deleted: false,isVerified:true } });
+      if (account) role = "coustomer";
     }
 
     if (!account) {
@@ -187,7 +187,7 @@ exports.login = async (req, res) => {
         if (!account.licenseCert) incompleteFields.push("licenseCert");
       }
 
-      if (role === "user") {
+      if (role === "customer") {
         if (!account.phone) incompleteFields.push("phone");
         if (!account.address) incompleteFields.push("address");
       }

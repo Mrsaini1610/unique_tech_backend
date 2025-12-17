@@ -1,7 +1,9 @@
-const Agent = require('../models/agent.model');
+const sequelize = require('sequelize');
 const { hashPassword, generateTempPassword, comparePassword } = require('../utils/password.util');
 const { saveBase64File } = require('../utils/fileUpload');
-
+const { Agent, Category } = require("../models");
+const { Op, fn, col, literal, Sequelize } = require("sequelize");
+const ServiceRequest = require("../models/service_request.model");
 exports.registrationAgent = async (req, res) => {
   try {
     const { name, email, phone } = req.body;
@@ -34,7 +36,7 @@ exports.registrationAgent = async (req, res) => {
       phone
     });
 
-    return res.status(201).json({
+    return res.status(200).json({
       message: "Agent created successfully",
       data: agent
     });
@@ -143,6 +145,180 @@ exports.getAgentProfile = async (req, res) => {
   }
 };
 
+
+exports.getAgentList = async (req, res) => {
+  try {
+
+    const { searchBY } = req.body;
+    let searchCondition = { is_deleted: false };
+
+    // 🔍 SEARCH LOGIC (ELSE PART)
+    if (searchBY) {
+
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(searchBY);
+      const isNumber = !isNaN(searchBY);
+
+      if (isEmail) {
+        // ✉️ EMAIL
+        searchCondition.email = { [Op.like]: `%${searchBY}%` };
+
+      } else if (isNumber) {
+        // 🔢 MOBILE
+        searchCondition.phone = { [Op.like]: `%${searchBY}%` };
+
+      } else {
+        // 🔤 NAME
+        searchCondition.name = { [Op.like]: `%${searchBY}%` };
+      }
+    }
+
+    // ================= AGENT LIST =================
+    const agents = await Agent.findAll({
+      where: searchCondition,
+      attributes: {
+        include: [
+          [col("category.name"), "category_name"],
+
+          [fn("COUNT", col("serviceRequests.id")), "total_requests"],
+
+          [
+            literal(`
+              CASE
+                WHEN SUM(
+                  CASE 
+                    WHEN serviceRequests.status IN ('assigned','in_progress','pending','confirmed')
+                    THEN 1 ELSE 0
+                  END
+                ) > 0 THEN 'On Job'
+                ELSE 'Available'
+              END
+            `),
+            "agent_status"
+          ],
+
+          [
+            literal(`
+              SUM(CASE 
+                WHEN serviceRequests.status = 'completed' THEN 1 ELSE 0 
+              END)
+            `),
+            "completed_count"
+          ],
+
+          [
+            literal(`
+              SUM(CASE 
+                WHEN serviceRequests.status IN ('assigned','in_progress','pending','confirmed')
+                THEN 1 ELSE 0 
+              END)
+            `),
+            "active_count"
+          ],
+
+          [
+            literal(`
+              SUM(CASE 
+                WHEN serviceRequests.status = 'cancelled' THEN 1 ELSE 0 
+              END)
+            `),
+            "cancel_count"
+          ]
+        ]
+      },
+      include: [
+        {
+          model: Category,
+          as: "category",
+          attributes: []
+        },
+        {
+          model: ServiceRequest,
+          as: "serviceRequests",
+          attributes: [],
+          required: false,
+          where: { is_deleted: false }
+        }
+      ],
+      group: ["Agent.id", "category.id"],
+      raw: true
+    });
+
+    // ================= DASHBOARD TOTALS =================
+    const totals = await Agent.findOne({
+      where: { is_deleted: false },
+      attributes: [
+        [fn("COUNT", col("Agent.id")), "total_agents"],
+
+        [
+          fn("SUM", literal(`
+            CASE 
+              WHEN (
+                SELECT COUNT(sr.id)
+                FROM service_request sr
+                WHERE sr.agentId = Agent.id
+                  AND sr.is_deleted = 0
+                  AND sr.status IN ('assigned','in_progress','pending','confirmed')
+              ) = 0 THEN 1 ELSE 0
+            END
+          `)),
+          "total_available_agents"
+        ],
+
+        [
+          fn("SUM", literal(`
+            CASE 
+              WHEN (
+                SELECT COUNT(sr.id)
+                FROM service_request sr
+                WHERE sr.agentId = Agent.id
+                  AND sr.is_deleted = 0
+                  AND sr.status IN ('assigned','in_progress','pending','confirmed')
+              ) > 0 THEN 1 ELSE 0
+            END
+          `)),
+          "total_on_job_agents"
+        ]
+      ],
+      raw: true
+    });
+
+    res.status(200).json({
+      status: true,
+      data: agents,
+      totals
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
+
+
+// exports.getAgentList = async (req, res) => {
+//   try {
+//     const agents = await Agent.findAll({
+//       where: { is_deleted: false },
+//       attributes: {
+//         include: [
+//           [sequelize.col("category.name"), "category_name"]
+//         ]
+//       },
+//       include: [
+//         {
+//           model: Category,
+//           as: "category",
+//           attributes: []   // category object hide
+//         }
+//       ]
+//     });
+
+//     res.status(200).json({ status: true, data: agents });
+//   } catch (err) {
+//     res.status(500).json({ message: err.message });
+//   }
+// };
 
 
 exports.changePassword = async (req, res) => {

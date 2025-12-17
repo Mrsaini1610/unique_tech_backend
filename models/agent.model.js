@@ -32,4 +32,10 @@ const Agent = sequelize.define('agent', {
   tableName: "agents"
 });
 
+Agent.associate = (models) => {
+  Agent.hasMany(models.ServiceRequest, { foreignKey: 'agentId', as: 'serviceRequests' });
+  Agent.belongsTo(models.Category, { foreignKey: 'categoryId', as: 'category' });
+  
+  // Agent.belongsTo(models.SubCategory, { foreignKey: 'subCategoryId', as: 'subCategory' });
+};
 module.exports = Agent;

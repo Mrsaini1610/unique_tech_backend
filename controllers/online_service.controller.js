@@ -2,7 +2,7 @@
 const OnlineService = require('../models/online_service.model');
 const Request = require('../models/service_request.model');
 const Agent = require('../models/agent.model');
-const User = require('../models/user.model');
+const Customer = require('../models/Customer.model');
 // const notify = require('../utils/notify.util');
 
 exports.createOnlineService = async (req, res) => {
@@ -43,8 +43,8 @@ exports.createOnlineService = async (req, res) => {
     });
 
 
-    const user = await User.findByPk(request.userId);
-    if (user) {
+    const coustomer = await Customer.findByPk(request.userId);
+    if (Customer) {
       await notify.createAndSend({
         userId: user.id,
         email: user.email,

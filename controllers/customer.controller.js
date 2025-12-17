@@ -1,6 +1,6 @@
 // controllers/user.controller.js
 const { Op } = require('sequelize');
-const User = require('../models/user.model');
+const Customer = require('../models/Customer.model');
 const { hashPassword, comparePassword } = require('../utils/password.util');
 const jwt = require('jsonwebtoken');
 const LoginActivity = require('../models/login_activity.model');
@@ -16,7 +16,7 @@ exports.checkUserEmailExists = async (req, res) => {
       return res.status(400).json({ message: "Email is required" });
     }
 
-    const exists = await User.findOne({ where: { email, is_deleted: false, isVerified: true } });
+    const exists = await Customer.findOne({ where: { email, is_deleted: false, isVerified: true } });
 
     return res.status(200).json({
       exists: !!exists,
@@ -36,7 +36,8 @@ exports.checkUserPhoneExists = async (req, res) => {
       return res.status(400).json({ message: "Phone is required" });
     }
 
-    const exists = await User.findOne({ where: { phone ,is_deleted: false, isVerified: true } });
+
+    const exists = await Customer.findOne({ where: { phone ,is_deleted: false, isVerified: true } });
 
     return res.status(200).json({
       exists: !!exists,
@@ -53,30 +54,30 @@ exports.verifyOTPResend = async (req, res) => {
     const { phone, otp, action } = req.body;
     if (action === "verify") {
       console.log("Verifying OTP for phone:", phone, "with OTP:", otp);
-      const user = await User.findOne({ where: { phone, is_deleted: false } });
-      if (!user) return res.status(404).json({ message: "User not found" });
+      const customer = await Customer.findOne({ where: { phone, is_deleted: false } });
+      if (!customer) return res.status(404).json({ message: "Customer not found" });
 
-      const resVerify = await otpService.verifyOTP(user, otp);
+      const resVerify = await otpService.verifyOTP(customer, otp);
       console.log("OTP verification result:", resVerify);
       if (resVerify.status) {
 
-        user.isVerified = true;
-        user.otp = null;
-        user.otpExpires = null;
-        await user.save();
+        customer.isVerified = true;
+        customer.otp = null;
+        customer.otpExpires = null;
+        await customer.save();
         return res.status(200).json({ status: true, message: "OTP verified successfully" });
       }
     }
     if (action === "resend") {
-      const user = await User.findOne({ where: { phone, is_deleted: false } });
-      if (!user) return res.status(404).json({ message: "User not found" });
+      const customer = await Customer.findOne({ where: { phone, is_deleted: false } });
+      if (!customer) return res.status(404).json({ message: "Customer not found" });
 
       const resOtp = await otpService.generateOTP();
       if (!resOtp.status) return res.status(500).json({ message: "Failed to send OTP" });
 
-      user.otp = resOtp.otp;
-      user.otpExpires = resOtp.otpExpires;
-      await user.save();
+      customer.otp = resOtp.otp;
+      customer.otpExpires = resOtp.otpExpires;
+      await customer.save();
 
       console.log("OTP:", resOtp.otp);
 
@@ -90,21 +91,21 @@ exports.verifyOTPResend = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    if (!userId) return res.status(401).json({ message: 'Unauthorized' });
+    const customerId = req.user?.id;
+    if (!customerId) return res.status(401).json({ message: 'Unauthorized' });
 
     const { name, phone, address, city, pincode } = req.body;
-    const user = await User.findByPk(userId);
-    if (!user || user.is_deleted) return res.status(404).json({ message: 'User not found' });
+    const customer = await Customer.findByPk(customerId);
+    if (!customer || customer.is_deleted) return res.status(404).json({ message: 'Customer not found' });
 
-    user.name = name ?? user.name;
-    user.phone = phone ?? user.phone;
-    user.address = address ?? user.address;
-    user.city = city ?? user.city;
-    user.pincode = pincode ?? user.pincode;
+    customer.name = name ?? customer.name;
+    customer.phone = phone ?? customer.phone;
+    customer.address = address ?? customer.address;
+    customer.city = city ?? customer.city;
+    customer.pincode = pincode ?? customer.pincode;
 
-    await user.save();
-    return res.json({ message: 'Profile updated successfully', data: { id: user.id, name: user.name, email: user.email } });
+    await customer.save();
+    return res.json({ message: 'Profile updated successfully', data: { id: customer.id, name: customer.name, email: customer.email } });
   } catch (e) {
     console.error('Update profile error', e);
     return res.status(500).json({ message: 'Server error' });
@@ -117,17 +118,17 @@ exports.DeleteUser = async (req, res) => {
     const { id } = req.params;
     const requester = req.user;
 
-    if (requester.role === 'user' && requester.id != id) {
+    if (requester.role === 'customer' && requester.id != id) {
       return res.status(403).json({ message: 'You can delete only your own account' });
     }
 
-    const user = await User.findByPk(id);
-    if (!user || user.is_deleted) {
-      return res.status(404).json({ message: 'User not found or already deleted' });
+    const customer = await Customer.findByPk(id);
+    if (!customer || customer.is_deleted) {
+      return res.status(404).json({ message: 'Customer not found or already deleted' });
     }
 
-    await user.update({ is_deleted: true });
-    res.json({ message: 'User deleted successfully (soft delete)' });
+    await customer.update({ is_deleted: true });
+    res.json({ message: 'Customer deleted successfully (soft delete)' });
   } catch (err) {
     console.error('Soft delete error:', err);
     res.status(500).json({ message: 'Internal server error' });

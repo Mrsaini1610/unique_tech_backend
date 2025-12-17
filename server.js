@@ -12,13 +12,15 @@ require('./models/rating.model');
 require('./models/refresh_token.model');
 require('./models/service_request.model');
 require('./models/subcategory.model');
-require('./models/user.model');
+require('./models/customer.model');
 require('./models/online_service.model');
 
 
 
 
 // Sync database
+
+
 // sequelize.sync({ alter: true }).
 //     then(() => console.log('✅ Tables synced')).
 //     catch(e => console.error('Sync err', e));

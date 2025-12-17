@@ -1,6 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/sequelize');
-const User = require('./user.model');
+const Customer = require('./Customer.model');
 const Agent = require('./agent.model');
 const Category = require('./category.model');
 const SubCategory = require('./subcategory.model');
@@ -9,10 +9,10 @@ const ServiceRequest = sequelize.define('service_request', {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
 
 
-  userId: { 
+  customerId: { 
     type: DataTypes.INTEGER, 
     allowNull: false,
-    references: { model: User, key: 'id' },
+    references: { model: Customer, key: 'id' },
     onDelete: 'CASCADE',
     onUpdate: 'CASCADE'
   },
@@ -70,7 +70,7 @@ const ServiceRequest = sequelize.define('service_request', {
   tableName: 'service_request'
 });
 
-ServiceRequest.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+ServiceRequest.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });
 ServiceRequest.belongsTo(Agent, { foreignKey: 'agentId', as: 'agent' });
 ServiceRequest.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
 ServiceRequest.belongsTo(SubCategory, { foreignKey: 'subCategoryId', as: 'subCategory' });

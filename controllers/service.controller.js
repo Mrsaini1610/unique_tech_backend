@@ -1,10 +1,12 @@
 const ServiceRequest = require('../models/service_request.model');
 const OnlineService = require('../models/online_service.model');
-const User = require('../models/user.model');
+const Category = require('../models/category.model');
+const SubCategory = require('../models/subcategory.model');
+const Payment = require('../models/payment_customer.model');
+const Customer = require('../models/customer.model');
 const Agent = require('../models/agent.model');
 const otpUtil = require('../utils/otp.util');
-// const notify = require('../utils/notify.util'); 
-
+const { Op } = require("sequelize");
 
 
 exports.createService = async (req, res) => {
@@ -143,3 +145,126 @@ exports.completeService = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+exports.getAllRequestsAdmin = async (req, res) => {
+  try {
+    const today = new Date().setHours(0, 0, 0, 0);
+
+   
+    const totalRequests = await ServiceRequest.count();
+    const todayRequests = await ServiceRequest.count({
+      where: { createdAt: { [Op.gte]: today } }
+    });
+    const totalInProgress = await ServiceRequest.count({
+      where: { status: "in_progress" }
+    });
+    const totalCompleted = await ServiceRequest.count({
+      where: { status: "completed" }
+    });
+
+   
+const reqs = await ServiceRequest.findAll({
+  attributes: { exclude: [] }, // <-- ServiceRequest ke sare fields automatically milenge
+  include: [
+    { 
+      model: Customer, 
+      as: "customer", 
+      attributes: ["name", "email", "phone"]   // <-- only selected fields
+    },
+    { 
+      model: Agent, 
+      as: "agent", 
+      attributes: ["name", "phone","email"]            // <-- only selected fields
+    },
+    { 
+      model: Category, 
+      as: "category", 
+      attributes: ["name"]                     // <-- only name
+    },
+    { 
+      model: SubCategory, 
+      as: "subCategory", 
+      attributes: ["name"]                     // <-- only name
+    }
+  ],
+  raw: true,
+  nest: false
+});
+
+// flatten keys (customer.name → customer_name)
+const finalList = reqs.map(r => {
+  const obj = {};
+  for (let k in r) {
+    obj[k.replace(/\./g, "_")] = r[k];
+  }
+  return obj;
+});
+
+
+
+
+    res.status(200).json({
+      totals: {
+        totalRequests,
+        todayRequests,
+        totalInProgress,
+        totalCompleted
+      },
+      list: finalList
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+exports.getAgentRequests = async (req, res) => {
+  try {
+    const agentId = req.user.id;
+
+    const today = new Date().setHours(0, 0, 0, 0);
+
+    // ---------- TOTALS ----------
+    const totalRequests = await ServiceRequest.count({
+      where: { agentId }
+    });
+
+    const todayRequests = await ServiceRequest.count({
+      where: {
+        agentId,
+        createdAt: { [Op.gte]: today }
+      }
+    });
+
+    const totalInProgress = await ServiceRequest.count({
+      where: { agentId, status: "in_progress" }
+    });
+
+    const totalCompleted = await ServiceRequest.count({
+      where: { agentId, status: "completed" }
+    });
+
+    // ---------- LIST ----------
+    const requests = await ServiceRequest.findAll({
+      where: { agentId },
+      include: [
+        { model: Customer, as: "customer", attributes: ["id", "name", "email", "phone"] },
+        { model: Category, as: "category", attributes: ["id", "name"] },
+        { model: SubCategory, as: "subCategory", attributes: ["id", "name"] }
+      ],
+      order: [["createdAt", "DESC"]]
+    });
+
+    res.json({
+      totals: {
+        totalRequests,
+        todayRequests,
+        totalInProgress,
+        totalCompleted
+      },
+      list: requests
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+

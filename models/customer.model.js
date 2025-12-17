@@ -1,7 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/sequelize');
 
-const User = sequelize.define('user', {
+const Customer = sequelize.define('customer', {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
   name: { type: DataTypes.STRING, allowNull: false },
   email: { type: DataTypes.STRING, allowNull: false, unique: true },
@@ -23,7 +23,7 @@ const User = sequelize.define('user', {
   otpExpires: { type: DataTypes.DATE, allowNull: true }
 }, {
   timestamps: true,
-  tableName: 'users'
+  tableName: 'customer'
 });
 
-module.exports = User;
+module.exports = Customer;

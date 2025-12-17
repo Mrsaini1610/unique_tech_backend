@@ -1,12 +1,22 @@
-const sequelize = require('../config/sequelize');
+const Agent = require('./agent.model');
+const Customer = require('./Customer.model');
 const Category = require('./category.model');
 const SubCategory = require('./subcategory.model');
+const ServiceRequest = require('./service_request.model');
 
-Category.associate({ SubCategory });
-SubCategory.associate({ Category });
-
-module.exports = {
-  sequelize,
+const models = {
+  Agent,
+  Customer,
   Category,
-  SubCategory
+  SubCategory,
+  ServiceRequest
 };
+
+// Run associations
+Object.values(models).forEach((model) => {
+  if (typeof model.associate === 'function') {
+    model.associate(models);
+  }
+});
+
+module.exports = models;

@@ -1,15 +1,30 @@
-const Category = require("../models/category.model");
-const SubCategory = require("../models/subcategory.model");
+const { Category, SubCategory } = require("../models");
 
+const { Sequelize } = require("sequelize");
 // -------- CATEGORY LIST ---------- //
 exports.getCategories = async (req, res) => {
   try {
-    const categories = await Category.findAll({
+  const categories = await Category.findAll({
       where: { is_deleted: false },
-      order: [["id", "DESC"]],
+      include: [
+        {
+          model: SubCategory,
+          as: 'subCategories',      // must match Category.associate as
+          attributes: [],
+          where: { is_deleted: false },
+          required: false,
+        }
+      ],
+      attributes: {
+        include: [
+          [Sequelize.fn('COUNT', Sequelize.col('subCategories.id')), 'subCount']
+        ]
+      },
+      group: ['category.id'], // use table name or model alias (tableName)
+      order: [['name', 'ASC']],
     });
 
-    res.json({ status: true, data: categories });
+    res.status(200).json({ status: true, data: categories });
   } catch (e) {
     res.status(500).json({ status: false, message: e.message });
   }
@@ -18,22 +33,22 @@ exports.getCategories = async (req, res) => {
 // -------- ADD CATEGORY ---------- //
 exports.addCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description,status, } = req.body;
 
     const exists = await Category.findOne({ where: { name, is_deleted: false } });
 
     if (exists)
       return res.json({ status: false, message: "Category already exists" });
 
-    const cat = await Category.create({ name, description });
-    res.json({ status: true, data: cat });
+    const cat = await Category.create({ name, description,status });
+    res.status(200).json({ status: true, data: cat });
   } catch (e) {
     res.status(500).json({ status: false, message: e.message });
   }
 };
 
 // ---------- SUBCATEGORY LIST ---------- //
-exports.getSubCategories = async (req, res) => {
+exports.getSubcategoryById = async (req, res) => {
   try {
     const { categoryId } = req.params;
 
@@ -42,7 +57,7 @@ exports.getSubCategories = async (req, res) => {
       order: [["id", "DESC"]],
     });
 
-    res.json({ status: true, data });
+    res.json({ status: true, list:data });
   } catch (e) {
     res.status(500).json({ status: false, message: e.message });
   }
@@ -51,7 +66,7 @@ exports.getSubCategories = async (req, res) => {
 // ---------- ADD SUBCATEGORY ---------- //
 exports.addSubCategory = async (req, res) => {
   try {
-    const { categoryId, name, price, description } = req.body;
+    const { categoryId, name, price, description, serviceType ,status} = req.body;
 
     const exists = await SubCategory.findOne({
       where: { categoryId, name, is_deleted: false },
@@ -65,9 +80,10 @@ exports.addSubCategory = async (req, res) => {
       name,
       price,
       description,
+       serviceType ,status
     });
 
-    res.json({ status: true, data: sub });
+    res.status(200).json({ status: true, data: sub });
   } catch (e) {
     res.status(500).json({ status: false, message: e.message });
   }
